@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String        @default("Administrator")
+  email         String        @unique
+  password      String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
+  activityLogs  ActivityLog[]
+}
+
+model Borrower {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  address   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  loans     Loan[]
+}
+
+model Loan {
+  id               String      @id @default(cuid())
+  borrowerId       String
+  borrower         Borrower    @relation(fields: [borrowerId], references: [id], onDelete: Cascade)
+  amount           Decimal     @db.Decimal(15, 2)
+  interestType     String      @default("PERCENTAGE") // PERCENTAGE, NOMINAL
+  interestValue    Decimal     @db.Decimal(15, 2)
+  paymentFrequency String      @default("MONTHLY")    // DAILY, WEEKLY, MONTHLY, ONCE
+  duration         Int
+  totalToPay       Decimal     @db.Decimal(15, 2)
+  remainingBalance Decimal     @db.Decimal(15, 2)
+  loanType         String      @default("FIXED")      // FIXED, PERIODIC
+  disbursementMethod String    @default("Tunai")
+  description      String?
+  status           String      @default("ACTIVE")     // PENDING, ACTIVE, COMPLETED, DEFAULTED
+  startDate        DateTime
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  payments         Payment[]
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  loanId          String
+  loan            Loan     @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  amountPaid      Decimal     @db.Decimal(15, 2)
+  paymentDate     DateTime
+  paymentType     String   @default("INSTALLMENT") // INSTALLMENT, INTEREST, PRINCIPAL
+  paymentMethod   String   @default("Tunai")
+  referenceNumber String?
+  proofPath       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action      String
+  modelType   String
+  description String
+  payload     String?  // SQLite does not support JSON natively
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
