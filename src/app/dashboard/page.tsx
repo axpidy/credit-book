@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { CardSkeleton } from "@/components/Skeleton";
 import DashboardClient from "./DashboardClient";
 import { getDashboardStats } from "./actions";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Dashboard - KelolaKas",
+  description: "Ringkasan statistik pinjaman, pembayaran, dan performa bisnis",
+};
 
 async function DashboardContent() {
   const stats = await getDashboardStats();

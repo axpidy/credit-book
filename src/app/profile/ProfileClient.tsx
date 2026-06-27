@@ -13,9 +13,19 @@ export default function ProfileClient({ user }: { user: { name?: string | null; 
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ new?: string; confirm?: string }>({});
+
+  const validate = () => {
+    const errs: typeof errors = {};
+    if (newPassword && newPassword.length < 6) errs.new = "Minimal 6 karakter";
+    if (newPassword !== confirmPassword) errs.confirm = "Password tidak cocok";
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validate()) return;
     setLoading(true);
     const formData = new FormData();
     formData.append("currentPassword", currentPassword);
@@ -30,6 +40,7 @@ export default function ProfileClient({ user }: { user: { name?: string | null; 
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setErrors({});
     } else {
       toast.error(result.error || "Gagal mengubah password");
     }
@@ -83,14 +94,15 @@ export default function ProfileClient({ user }: { user: { name?: string | null; 
               <input
                 type={showNew ? "text" : "password"}
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full glass-input pr-10 text-sm"
+                onChange={(e) => { setNewPassword(e.target.value); setErrors(prev => ({...prev, new: undefined})); }}
+                className={`w-full glass-input pr-10 text-sm ${errors.new ? "border-rose-500" : ""}`}
                 placeholder="Minimal 6 karakter"
               />
               <button type="button" onClick={() => setShowNew(!showNew)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {errors.new && <p className="text-[11px] text-rose-500 mt-1">{errors.new}</p>}
           </div>
 
           <div>
@@ -99,14 +111,15 @@ export default function ProfileClient({ user }: { user: { name?: string | null; 
               <input
                 type={showConfirm ? "text" : "password"}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full glass-input pr-10 text-sm"
+                onChange={(e) => { setConfirmPassword(e.target.value); setErrors(prev => ({...prev, confirm: undefined})); }}
+                className={`w-full glass-input pr-10 text-sm ${errors.confirm ? "border-rose-500" : ""}`}
                 placeholder="Ulangi password baru"
               />
               <button type="button" onClick={() => setShowConfirm(!showConfirm)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            {errors.confirm && <p className="text-[11px] text-rose-500 mt-1">{errors.confirm}</p>}
           </div>
 
           <button
