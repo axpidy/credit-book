@@ -167,16 +167,16 @@ async function main() {
   }
   console.log(`   ${payments.length} setoran berhasil diimpor`);
 
-  // ── 5. ActivityLog ──
+  // ── 5. ActivityLog (batch upsert for speed) ──
   console.log("5. Mengimpor Log Aktivitas...");
   const logs = readCSV<ActivityLogRow>(path.join(CSV_DIR, "ActivityLog.csv"));
+  const chunkSize = 50;
   let importedLogs = 0;
-  for (const log of logs) {
+  for (let i = 0; i < logs.length; i += chunkSize) {
+    const chunk = logs.slice(i, i + chunkSize);
     try {
-      await prisma.activityLog.upsert({
-        where: { id: log.id },
-        update: {},
-        create: {
+      const created = await prisma.activityLog.createMany({
+        data: chunk.map((log) => ({
           id: log.id,
           userId: log.userId || null,
           action: log.action,
@@ -185,11 +185,12 @@ async function main() {
           payload: log.payload || null,
           createdAt: new Date(log.createdAt),
           updatedAt: new Date(log.updatedAt),
-        },
+        })),
+        skipDuplicates: true,
       });
-      importedLogs++;
+      importedLogs += created.count;
     } catch (err) {
-      console.warn(`   ⚠ Gagal impor log ${log.id}: ${(err as Error).message}`);
+      console.warn(`   ⚠ Gagal batch ${Math.floor(i / chunkSize) + 1}: ${(err as Error).message}`);
     }
   }
   console.log(`   ${importedLogs} log aktivitas berhasil diimpor`);
